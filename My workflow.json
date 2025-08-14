@@ -1,0 +1,590 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f9960d00-3ac8-4120-a9e9-840879aaa88e",
+      "name": "Telegram Trigger",
+      "webhookId": "8faf9428-002e-4970-8cea-193ee017f9db",
+      "credentials": {
+        "telegramApi": {
+          "id": "ery4NIxBYPmOttTj",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = $json.message?.text ?? \"\";\nconst chat_id = $json.message?.chat?.id ?? null;\n\nconst norm = text.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase();\n\nconst hasKeyword = /(pasantia|practica|internship)/.test(norm);\n\nconst commaCount = (text.match(/,/g) || []).length;\nconst looksLikeCSV = commaCount >= 4;\n\nconst category = hasKeyword ? \"ASK\" : (looksLikeCSV ? \"CSV\" : \"OTHER\");\n\nreturn {\n  chat_id,\n  text,\n  norm,\n  hasKeyword,\n  looksLikeCSV,\n  category,            \n  origen: \"Telegram\",\n  timestamp: new Date().toISOString(),\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "2d56d4f1-5821-4e8f-97f4-c54ceb4c752e",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Hola, la informacion de la pasantia es:\n• Duración: 3 meses \n• Modalidad: Mixta (remota/presencial)\n• Requisitos: CV, disponibilidad 20 h/semana \n• Contacto por email tras registro  \n**Para registrarte**, responde con: Nombre, Apellido, Estado(estudiante|graduado), Profesión(IS|AE), Email  \nEjemplo: Ana, Perec, estudiante, sistemas, ana.perec@mail.com",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        736,
+        -208
+      ],
+      "id": "c3bf64f6-be03-4356-8e95-eacea334d215",
+      "name": "Send a text message",
+      "webhookId": "537766fa-a111-4620-be92-6d5c2c96abaa",
+      "credentials": {
+        "telegramApi": {
+          "id": "ery4NIxBYPmOttTj",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "ASK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cd466161-429e-4d2e-bb38-aa730668cc35"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5a5905eb-d436-48f6-8835-2cc6ba862e46",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "CSV",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4eead0bd-ab2c-4451-9978-ebc756fb7878",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "OTHER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        416,
+        -16
+      ],
+      "id": "6d00d8ce-3ada-45e2-9300-da6752bf1117",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Hola, en que podemos ayudarte?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        208
+      ],
+      "id": "261f6d13-a3f0-4a79-b3ef-2c4e10d9783d",
+      "name": "Send a text message1",
+      "webhookId": "63f8198e-4654-4931-80b8-551b9e181fa0",
+      "credentials": {
+        "telegramApi": {
+          "id": "ery4NIxBYPmOttTj",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = $json.text || \"\"; \n\nconst clean = s => (s || \"\").trim();\nconst removeAccents = s => (s || \"\")\n  .normalize(\"NFD\")\n  .replace(/[\\u0300-\\u036f]/g, \"\");\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/i;\nconst estadosValidos = [\"estudiante\", \"graduado\"];\nconst profesionesValidas = [\"is\", \"ad\"];\n\nlet parts = text.split(\",\").map(s => clean(s));\nif (parts.length > 5) parts = parts.slice(0, 5);\n\nlet parsed_ok = true;\nlet reason = \"\";\n\nif (parts.length < 5) {\n  parsed_ok = false;\n  reason = \"formato: se esperan 5 campos separados por comas\";\n}\n\nlet nombre, apellido, estado, profesion, email;\n\nif (parsed_ok) {\n  const [nombreRaw, apellidoRaw, estadoRaw, profesionRaw, emailRaw] = parts;\n\n  nombre = clean(nombreRaw);\n  apellido = clean(apellidoRaw);\n  estado = removeAccents(clean(estadoRaw).toLowerCase());\n  profesion = removeAccents(clean(profesionRaw).toLowerCase());\n  email = clean(emailRaw);\n\n  if (!emailRegex.test(email)) {\n    parsed_ok = false;\n    reason = \"email invalido\";\n  }\n\n  if (!estadosValidos.includes(estado)) {\n    parsed_ok = false;\n    reason = \"estado invalido (usa estudiante o graduado)\";\n  }\n\n  if (!profesionesValidas.includes(profesion)) {\n    parsed_ok = false;\n    reason = \"profesion invalida (usa is o ad)\";\n  }\n}\n\nreturn {\n  ...$json,\n  parsed_ok,\n  reason,\n  nombre,\n  apellido,\n  estado,\n  profesion,\n  email,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        0
+      ],
+      "id": "fb519715-b845-4ccb-bb33-303d38c62ff8",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "774efe42-3459-438c-a502-839c5ae47b55",
+              "leftValue": "={{ $json.parsed_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "38ef7838-05ca-4201-a76a-c343564b27da",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1DNC3FhBQHDt22ux05_rxnGl-BdlEQuH7dy-42YzYA98",
+          "mode": "list",
+          "cachedResultName": "Pasantias_Registro",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DNC3FhBQHDt22ux05_rxnGl-BdlEQuH7dy-42YzYA98/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DNC3FhBQHDt22ux05_rxnGl-BdlEQuH7dy-42YzYA98/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp ": "={{ $('If').item.json.timestamp }}",
+            "nombre ": "={{ $('If').item.json.nombre }}",
+            "apellido ": "={{ $('If').item.json.apellido }}",
+            "estado ": "={{ $('If').item.json.estado }}",
+            "profesion ": "={{ $('If').item.json.profesion }}",
+            "email ": "={{ $('If').item.json.email }}",
+            "origen": "={{ $('If').item.json.origen }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp ",
+              "displayName": "timestamp ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nombre ",
+              "displayName": "nombre ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "apellido ",
+              "displayName": "apellido ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado ",
+              "displayName": "estado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "profesion ",
+              "displayName": "profesion ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email ",
+              "displayName": "email ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1280,
+        -112
+      ],
+      "id": "19db15e0-59c7-4e12-a2fb-edb7b5c83558",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "XDHCrHjB9rt0rQOP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Su solicitud a sido enviada.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        -112
+      ],
+      "id": "24f6986a-54ac-47ff-9a07-909a63f3bb0a",
+      "name": "Send a text message2",
+      "webhookId": "701d96b8-6e1d-4b8a-ba6d-784586ffd1bc",
+      "credentials": {
+        "telegramApi": {
+          "id": "ery4NIxBYPmOttTj",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Formato incorrecto para postular a la pasantía",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        128
+      ],
+      "id": "fb376aed-02b5-4230-bbbd-88c598d6a00d",
+      "name": "Send a text message3",
+      "webhookId": "83e1456a-c61c-446d-8bb6-2cbc7abd4323",
+      "credentials": {
+        "telegramApi": {
+          "id": "ery4NIxBYPmOttTj",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3d5e7133-825f-4e08-af42-6fa58efbd8e4",
+              "leftValue": "={{ $('Code1').item.json.profesion }}",
+              "rightValue": "is",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        -112
+      ],
+      "id": "fb2e9577-cc75-45a0-bef3-d7c146e83cfe",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code1').item.json.email }}",
+        "subject": "Pasantia Sistemas Informáticos",
+        "message": "=Estimad@ {{ $('Code1').item.json.nombre }} {{ $('Code1').item.json.apellido }}, queda invitad@ a la reunión del dia viernes 15 de agosto a horas 14:30. Se le enviará el link por este medio.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1968,
+        -208
+      ],
+      "id": "0ae31305-7312-484d-b3a3-b9a4d2826519",
+      "name": "Send a message",
+      "webhookId": "af29114d-ef92-45e8-8784-4e42712461e8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DD0TKnn9Eopsnwir",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code1').item.json.email }}",
+        "subject": "Pasantía Administración de Empresas",
+        "message": "=Estimad@ {{ $('Code1').item.json.nombre }} {{ $('Code1').item.json.apellido }}, queda invitad@ a la reunión del dia lunes 17 de agosto a horas 14:30. Se le enviará el link por este medio.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "0abcbdda-6e24-4351-b9dd-2ba20ef2d565",
+      "name": "Send a message1",
+      "webhookId": "ebe6a326-2e05-4fd0-b8ac-cf873cd5e505",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DD0TKnn9Eopsnwir",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cd1d7e04-78ab-4ce3-bf21-f7f6500c0169",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b3fc60b8d0febbc7f227f1a79681883b4a407af8dbceb3a340e82f3a5c38d97e"
+  },
+  "id": "7Zknr0G6N7ZOJchz",
+  "tags": []
+}
